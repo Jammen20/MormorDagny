@@ -1,31 +1,46 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
-using Client.Data;
+using Client.DTOs;
 using Client.Models;
-using Microsoft.EntityFrameworkCore;
+using Client.Repositories;
 
 namespace Client.Services;
 
 public class PurchaseServices
 {
-    private readonly BakeryDbContext _context;
+    private readonly IPurchaseRepository _repository;
 
-    public PurchaseServices(BakeryDbContext context)
+    public PurchaseServices(IPurchaseRepository repository)
     {
-        _context = context;
+        _repository = repository;
     }
 
-    public async Task<List<Purchases>> GetAll()
+    public async Task<List<PurchaseDto>> GetAll()
     {
-        return await _context.Purchases
-            .Include(p => p.Ingredient)
-            .ToListAsync();
+        var purchases = await _repository.GetAllAsync();
+
+        return purchases.Select(p => new PurchaseDto
+        {
+            Id = p.Id,
+            IngredientId = p.IngredientId,
+            IngredientName = p.Ingredient.Name,
+            QuantityKg = p.QuantityKg,
+            PurchaseDate = p.PurchaseDate
+        }).ToList();
     }
 
-    public async Task Add(Purchases purchase)
+    public async Task Add(PurchaseDto dto)
     {
-        _context.Purchases.Add(purchase);
+        var purchase = new Purchases
+        {
+            Id = Guid.NewGuid(),
+            IngredientId = dto.IngredientId,
+            QuantityKg = dto.QuantityKg,
+            PurchaseDate = DateTime.UtcNow
+        };
 
-        await _context.SaveChangesAsync();
+        await _repository.AddAsync(purchase);
     }
 }

@@ -2,7 +2,6 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:viewmodels="using:Client.ViewModels"
-    xmlns:models="using:Client.Models"
     xmlns:dtos="using:Client.DTOs"
     x:Class="Client.Views.SuppliersView"
     x:DataType="viewmodels:SuppliersViewModel">

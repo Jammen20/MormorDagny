@@ -2,7 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:viewmodels="using:Client.ViewModels"
-    xmlns:models="using:Client.Models"
+    xmlns:dtos="using:Client.DTOs"
     x:Class="Client.Views.PurchasesView"
     x:DataType="viewmodels:PurchasesViewModel">
 
@@ -21,7 +21,7 @@
                 SelectedItem="{Binding SelectedIngredient}">
 
                 <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="models:Ingredients">
+                    <DataTemplate x:DataType="dtos:IngredientDto">
                         <TextBlock Text="{Binding Name}" />
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
@@ -40,7 +40,7 @@
 
                 <ListBox.ItemTemplate>
 
-                    <DataTemplate x:DataType="models:Purchases">
+                    <DataTemplate x:DataType="dtos:PurchaseDto">
 
                         <Border
                             BorderThickness="1"
@@ -49,7 +49,7 @@
 
                             <StackPanel>
 
-                                <TextBlock Text="{Binding Ingredient.Name}" />
+                                <TextBlock Text="{Binding IngredientName}" />
 
                                 <TextBlock
                                     Text="{Binding QuantityKg}" />

@@ -1,44 +1,54 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
-using Client.Data;
+using Client.DTOs;
 using Client.Models;
-using Microsoft.EntityFrameworkCore;
+using Client.Repositories;
 
 namespace Client.Services;
 
 public class RecipeIngredientServices
 {
-    private readonly BakeryDbContext _context;
+    private readonly IRecipeIngredientRepository _repository;
 
-    public RecipeIngredientServices(BakeryDbContext context)
+    public RecipeIngredientServices(IRecipeIngredientRepository repository)
     {
-        _context = context;
+        _repository = repository;
     }
 
-    public async Task<List<RecipeIngredients>> GetAll()
+    public async Task<List<RecipeIngredientDto>> GetAll()
     {
-        return await _context.RecipeIngredients
-            .Include(r => r.Product)
-            .Include(r => r.Ingredient)
-            .ToListAsync();
+        var recipeIngredients = await _repository.GetAllAsync();
+
+        return recipeIngredients.Select(r => new RecipeIngredientDto
+        {
+            ProductId = r.ProductId,
+            ProductName = r.Product.Name,
+            IngredientId = r.IngredientId,
+            IngredientName = r.Ingredient.Name,
+            AmountKg = r.AmountKg
+        }).ToList();
     }
 
-    public async Task Add(RecipeIngredients recipeIngredient)
+    public async Task Add(RecipeIngredientDto dto)
     {
-        _context.RecipeIngredients.Add(recipeIngredient);
-        await _context.SaveChangesAsync();
+        // En råvara får bara finnas en gång i samma recept
+        if (await _repository.ExistsAsync(dto.ProductId, dto.IngredientId))
+            return;
+
+        var recipeIngredient = new RecipeIngredients
+        {
+            ProductId = dto.ProductId,
+            IngredientId = dto.IngredientId,
+            AmountKg = dto.AmountKg
+        };
+
+        await _repository.AddAsync(recipeIngredient);
     }
 
     public async Task Delete(Guid productId, Guid ingredientId)
     {
-        var recipeIngredient = await _context.RecipeIngredients
-            .FindAsync(productId, ingredientId);
-
-        if (recipeIngredient != null)
-        {
-            _context.RecipeIngredients.Remove(recipeIngredient);
-            await _context.SaveChangesAsync();
-        }
+        await _repository.DeleteAsync(productId, ingredientId);
     }
 }

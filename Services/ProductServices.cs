@@ -1,40 +1,46 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
-using Client.Data;
+using Client.DTOs;
 using Client.Models;
-using Microsoft.EntityFrameworkCore;
+using Client.Repositories;
 
 namespace Client.Services;
 
 public class ProductServices
 {
-    private readonly BakeryDbContext _context;
+    private readonly IProductRepository _repository;
 
-    public ProductServices(BakeryDbContext context)
+    public ProductServices(IProductRepository repository)
     {
-        _context = context;
+        _repository = repository;
     }
 
-    public async Task<List<Products>> GetAll()
+    public async Task<List<ProductDto>> GetAll()
     {
-        return await _context.Products.ToListAsync();
+        var products = await _repository.GetAllAsync();
+
+        return products.Select(p => new ProductDto
+        {
+            Id = p.Id,
+            Name = p.Name
+        }).ToList();
     }
 
-    public async Task Add(Products product)
+    public async Task Add(ProductDto dto)
     {
-        _context.Products.Add(product);
-        await _context.SaveChangesAsync();
+        var product = new Products
+        {
+            Id = Guid.NewGuid(),
+            Name = dto.Name
+        };
+
+        await _repository.AddAsync(product);
     }
 
     public async Task Delete(Guid id)
     {
-        var product = await _context.Products.FindAsync(id);
-
-        if (product != null)
-        {
-            _context.Products.Remove(product);
-            await _context.SaveChangesAsync();
-        }
+        await _repository.DeleteAsync(id);
     }
 }

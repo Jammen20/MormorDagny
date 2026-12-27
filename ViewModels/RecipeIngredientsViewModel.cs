@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Client.Data;
-using Client.Models;
 using Client.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -23,22 +22,24 @@ public partial class RecipeIngredientsViewModel : ViewModelBase
     [ObservableProperty]
     private IngredientDto? selectedIngredient;
     [ObservableProperty]
-    private Products? selectedProduct;
+    private ProductDto? selectedProduct;
     [ObservableProperty]
     private string amountKg = "";
 
-    public ObservableCollection<RecipeIngredients> RecipeIngredients { get; set; } = [];
+    public ObservableCollection<RecipeIngredientDto> RecipeIngredients { get; set; } = [];
     public ObservableCollection<IngredientDto> Ingredients { get; set; } = [];
-    public ObservableCollection<Products> Products { get; set; } = [];
+    public ObservableCollection<ProductDto> Products { get; set; } = [];
 
     public RecipeIngredientsViewModel()
     {
-        _recipeIngredientService = new RecipeIngredientServices(new BakeryDbContext());
+        _recipeIngredientService = new RecipeIngredientServices(
+            new RecipeIngredientRepository(new BakeryDbContext()));
 
         _ingredientService = new IngredientServices(
             new IngredientRepository(new BakeryDbContext()));
 
-        _productService = new ProductServices(new BakeryDbContext());
+        _productService = new ProductServices(
+            new ProductRepository(new BakeryDbContext()));
 
         _ = LoadData();
     }
@@ -76,7 +77,7 @@ public partial class RecipeIngredientsViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(AmountKg))
             return;
 
-        var recipeIngredient = new RecipeIngredients
+        var recipeIngredient = new RecipeIngredientDto
         {
             IngredientId = SelectedIngredient.Id,
             ProductId = SelectedProduct.Id,
@@ -92,6 +93,6 @@ public partial class RecipeIngredientsViewModel : ViewModelBase
         await LoadData();
     }
 
-    public IEnumerable<IGrouping<string, RecipeIngredients>> GroupedRecipes =>
-    RecipeIngredients.GroupBy(r => r.Product.Name);
+    public IEnumerable<IGrouping<string, RecipeIngredientDto>> GroupedRecipes =>
+    RecipeIngredients.GroupBy(r => r.ProductName);
 }

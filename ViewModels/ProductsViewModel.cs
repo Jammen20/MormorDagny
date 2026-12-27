@@ -2,7 +2,8 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Client.Data;
-using Client.Models;
+using Client.DTOs;
+using Client.Repositories;
 using Client.Services;
 using System.Threading.Tasks;
 using System;
@@ -16,11 +17,12 @@ public partial class ProductsViewModel : ViewModelBase
     [ObservableProperty]
     private string name = "";
 
-    public ObservableCollection<Products> Products { get; } = [];
+    public ObservableCollection<ProductDto> Products { get; } = [];
 
     public ProductsViewModel()
     {
-        _productService = new ProductServices(new BakeryDbContext());
+        _productService = new ProductServices(
+            new ProductRepository(new BakeryDbContext()));
 
         _ = LoadProducts();
     }
@@ -44,10 +46,9 @@ public partial class ProductsViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(Name))
             return;
 
-        var product = new Products
+        var product = new ProductDto
         {
-            Id = Guid.NewGuid(),
-            Name = Name,
+            Name = Name
         };
 
         await _productService.Add(product);

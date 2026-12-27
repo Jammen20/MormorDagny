@@ -3,7 +3,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Threading.Tasks;
 using Client.Data;
-using Client.Models;
 using Client.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -23,13 +22,14 @@ public partial class PurchasesViewModel : ViewModelBase
     [ObservableProperty]
     private string quantityKg = "";
 
-    public ObservableCollection<Purchases> Purchases { get; } = [];
+    public ObservableCollection<PurchaseDto> Purchases { get; } = [];
 
     public ObservableCollection<IngredientDto> Ingredients { get; } = [];
 
     public PurchasesViewModel()
     {
-        _purchaseService = new PurchaseServices(new BakeryDbContext());
+        _purchaseService = new PurchaseServices(
+            new PurchaseRepository(new BakeryDbContext()));
 
         _ingredientService = new IngredientServices(
             new IngredientRepository(new BakeryDbContext()));
@@ -66,29 +66,13 @@ public partial class PurchasesViewModel : ViewModelBase
             QuantityKg.Replace(',', '.'),
             CultureInfo.InvariantCulture);
 
-        var purchase = new Purchases
+        var purchase = new PurchaseDto
         {
-            Id = Guid.NewGuid(),
             IngredientId = SelectedIngredient.Id,
-            QuantityKg = quantity,
-            PurchaseDate = DateTime.UtcNow
+            QuantityKg = quantity
         };
 
         await _purchaseService.Add(purchase);
-
-        // Uppdatera lagersaldo
-        SelectedIngredient.StockQuantityKg += quantity;
-
-        using var context = new BakeryDbContext();
-
-        var ingredient = await context.Ingredients.FindAsync(SelectedIngredient.Id);
-
-        if (ingredient != null)
-        {
-            ingredient.StockQuantityKg += quantity;
-
-            await context.SaveChangesAsync();
-        }
 
         QuantityKg = "";
         SelectedIngredient = null;
