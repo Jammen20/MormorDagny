@@ -1,40 +1,65 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
-using Client.Data;
+using Client.DTOs;
 using Client.Models;
-using Microsoft.EntityFrameworkCore;
+using Client.Repositories;
 
 namespace Client.Services;
 
 public class IngredientServices
 {
-    private readonly BakeryDbContext _context;
+    private readonly IIngredientRepository _repository;
 
-    public IngredientServices(BakeryDbContext context)
+    public IngredientServices(IIngredientRepository repository)
     {
-        _context = context;
+        _repository = repository;
     }
 
-    public async Task<List<Ingredients>> GetAll()
+    public async Task<List<IngredientDto>> GetAll()
     {
-        return await _context.Ingredients.ToListAsync();
-    }
+        var ingredients = await _repository.GetAllAsync();
 
-    public async Task Add(Ingredients Ingredient)
-    {
-        _context.Ingredients.Add(Ingredient);
-        await _context.SaveChangesAsync();
-    }
-
-    public async Task Delete(Guid id)
-    {
-        var Ingredient = await _context.Ingredients.FindAsync(id);
-
-        if (Ingredient != null)
+        return ingredients.Select(i => new IngredientDto
         {
-            _context.Ingredients.Remove(Ingredient);
-            await _context.SaveChangesAsync();
-        }
+            Id = i.Id,
+            ArticleNumber = i.ArticleNumber,
+            Name = i.Name,
+            PricePerKg = i.PricePerKg,
+            StockQuantityKg = i.StockQuantityKg,
+            SupplierId = i.SupplierId,
+            SupplierName = i.Supplier?.Name ?? "Ingen leverantör"
+        }).ToList();
+    }
+
+    public async Task Add(IngredientDto dto)
+    {
+        var ingredient = new Ingredients
+        {
+            Id = Guid.NewGuid(),
+            ArticleNumber = dto.ArticleNumber,
+            Name = dto.Name,
+            PricePerKg = dto.PricePerKg,
+            StockQuantityKg = dto.StockQuantityKg,
+            SupplierId = dto.SupplierId
+        };
+
+        await _repository.AddAsync(ingredient);
+    }
+
+    public async Task Update(IngredientDto dto)
+    {
+        var ingredient = new Ingredients
+        {
+            Id = dto.Id,
+            ArticleNumber = dto.ArticleNumber,
+            Name = dto.Name,
+            PricePerKg = dto.PricePerKg,
+            StockQuantityKg = dto.StockQuantityKg,
+            SupplierId = dto.SupplierId
+        };
+
+        await _repository.UpdateAsync(ingredient);
     }
 }

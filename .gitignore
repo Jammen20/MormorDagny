@@ -1,0 +1,11 @@
+# Databasuppgifter
+appsettings.json
+appsettings.Development.json
+
+# Byggfiler
+bin/
+obj/
+
+# Lokala filer
+.vs/
+.vscode/

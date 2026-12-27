@@ -1,12 +1,14 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Client.Data;
-using Client.Models;
+using Client.DTOs;
+using Client.Repositories;
 using Client.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System.Globalization;
 
 namespace Client.ViewModels;
 
@@ -17,24 +19,48 @@ public partial class IngredientsViewModel : ViewModelBase
 
     [ObservableProperty]
     private string articleNumber = "";
+
     [ObservableProperty]
     private string name = "";
+
     [ObservableProperty]
     private string pricePerKg = "";
+
     [ObservableProperty]
     private string stockQuantityKg = "";
-    [ObservableProperty]
-    private Supplier? selectedSupplier;
 
-    public ObservableCollection<Ingredients> Ingredients { get; } = [];
-    public ObservableCollection<Supplier> Suppliers { get; } = [];
+    [ObservableProperty]
+    private SupplierDto? selectedSupplier;
+
+    [ObservableProperty]
+    private IngredientDto? selectedIngredient;
+
+    public ObservableCollection<IngredientDto> Ingredients { get; } = [];
+    public ObservableCollection<SupplierDto> Suppliers { get; } = [];
 
     public IngredientsViewModel()
     {
-        _ingredientService = new IngredientServices(new BakeryDbContext());
-        _supplierService = new SupplierServices(new BakeryDbContext());
+        var ingredientRepository = new IngredientRepository(new BakeryDbContext());
+        var supplierRepository = new SupplierRepository(new BakeryDbContext());
+
+        _ingredientService = new IngredientServices(ingredientRepository);
+        _supplierService = new SupplierServices(supplierRepository);
 
         _ = LoadData();
+    }
+
+    partial void OnSelectedIngredientChanged(IngredientDto? value)
+    {
+        if (value is null)
+            return;
+
+        ArticleNumber = value.ArticleNumber;
+        Name = value.Name;
+        PricePerKg = value.PricePerKg.ToString();
+        StockQuantityKg = value.StockQuantityKg.ToString();
+
+        SelectedSupplier = Suppliers.FirstOrDefault(
+            s => s.Id == value.SupplierId);
     }
 
     [RelayCommand]
@@ -56,36 +82,62 @@ public partial class IngredientsViewModel : ViewModelBase
     [RelayCommand]
     private async Task AddIngredient()
     {
-        if (string.IsNullOrWhiteSpace(ArticleNumber))
+        if (string.IsNullOrWhiteSpace(ArticleNumber) ||
+            string.IsNullOrWhiteSpace(Name) ||
+            SelectedSupplier is null)
             return;
 
-        if (string.IsNullOrWhiteSpace(Name))
+        if (!decimal.TryParse(
+            PricePerKg.Replace(',', '.'),
+            NumberStyles.Number,
+            CultureInfo.InvariantCulture,
+            out decimal price))
             return;
 
-        if (string.IsNullOrWhiteSpace(PricePerKg))
+        if (!double.TryParse(
+            StockQuantityKg.Replace(',', '.'),
+            NumberStyles.Number,
+            CultureInfo.InvariantCulture,
+            out double quantity))
             return;
 
-        if (string.IsNullOrWhiteSpace(StockQuantityKg))
-            return;
-
-        if (SelectedSupplier is null)
-            return;
-
-        if (SelectedSupplier is null)
-            return;
-
-        var ingredient = new Ingredients
+        var dto = new IngredientDto
         {
-            Id = Guid.NewGuid(),
             ArticleNumber = ArticleNumber,
             Name = Name,
-            PricePerKg = decimal.Parse(PricePerKg.Replace(',', '.'), CultureInfo.InvariantCulture),
-            StockQuantityKg = double.Parse(StockQuantityKg.Replace(',', '.'), CultureInfo.InvariantCulture),
+            PricePerKg = price,
+            StockQuantityKg = quantity,
             SupplierId = SelectedSupplier.Id
         };
 
-        await _ingredientService.Add(ingredient);
+        await _ingredientService.Add(dto);
+        await LoadData();
+    }
 
+    [RelayCommand]
+    private async Task UpdateIngredient()
+    {
+        if (SelectedIngredient is null)
+            return;
+
+        if (!decimal.TryParse(
+            PricePerKg.Replace(',', '.'),
+            NumberStyles.Number,
+            CultureInfo.InvariantCulture,
+            out decimal price))
+            return;
+
+        var dto = new IngredientDto
+        {
+            Id = SelectedIngredient.Id,
+            ArticleNumber = ArticleNumber,
+            Name = Name,
+            PricePerKg = price,
+            StockQuantityKg = SelectedIngredient.StockQuantityKg,
+            SupplierId = SelectedSupplier?.Id
+        };
+
+        await _ingredientService.Update(dto);
         await LoadData();
     }
 }

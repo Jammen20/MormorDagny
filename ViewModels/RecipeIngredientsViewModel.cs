@@ -9,6 +9,8 @@ using Client.Models;
 using Client.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Client.DTOs;
+using Client.Repositories;
 
 namespace Client.ViewModels;
 
@@ -19,20 +21,23 @@ public partial class RecipeIngredientsViewModel : ViewModelBase
     private readonly ProductServices _productService;
 
     [ObservableProperty]
-    private Ingredients? selectedIngredient;
+    private IngredientDto? selectedIngredient;
     [ObservableProperty]
     private Products? selectedProduct;
     [ObservableProperty]
     private string amountKg = "";
 
     public ObservableCollection<RecipeIngredients> RecipeIngredients { get; set; } = [];
-    public ObservableCollection<Ingredients> Ingredients { get; set; } = [];
+    public ObservableCollection<IngredientDto> Ingredients { get; set; } = [];
     public ObservableCollection<Products> Products { get; set; } = [];
 
     public RecipeIngredientsViewModel()
     {
         _recipeIngredientService = new RecipeIngredientServices(new BakeryDbContext());
-        _ingredientService = new IngredientServices(new BakeryDbContext());
+
+        _ingredientService = new IngredientServices(
+            new IngredientRepository(new BakeryDbContext()));
+
         _productService = new ProductServices(new BakeryDbContext());
 
         _ = LoadData();

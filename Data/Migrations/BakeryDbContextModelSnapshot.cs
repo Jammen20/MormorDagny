@@ -22,6 +22,29 @@ namespace Client.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Client.Models.Address", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PostalCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Street")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Addresses");
+                });
+
             modelBuilder.Entity("Client.Models.Ingredients", b =>
                 {
                     b.Property<Guid>("Id")
@@ -42,7 +65,7 @@ namespace Client.Data.Migrations
                     b.Property<double>("StockQuantityKg")
                         .HasColumnType("double precision");
 
-                    b.Property<Guid>("SupplierId")
+                    b.Property<Guid?>("SupplierId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
@@ -79,8 +102,8 @@ namespace Client.Data.Migrations
                     b.Property<DateTime>("PurchaseDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<decimal>("QuantityKg")
-                        .HasColumnType("numeric");
+                    b.Property<double>("QuantityKg")
+                        .HasColumnType("double precision");
 
                     b.HasKey("Id");
 
@@ -113,9 +136,8 @@ namespace Client.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Address")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<Guid>("AddressId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ContactPerson")
                         .IsRequired()
@@ -135,6 +157,8 @@ namespace Client.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AddressId");
+
                     b.ToTable("Suppliers");
                 });
 
@@ -143,8 +167,7 @@ namespace Client.Data.Migrations
                     b.HasOne("Client.Models.Supplier", "Supplier")
                         .WithMany("Ingredients")
                         .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Supplier");
                 });
@@ -177,6 +200,17 @@ namespace Client.Data.Migrations
                     b.Navigation("Ingredient");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Client.Models.Supplier", b =>
+                {
+                    b.HasOne("Client.Models.Address", "Address")
+                        .WithMany()
+                        .HasForeignKey("AddressId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Address");
                 });
 
             modelBuilder.Entity("Client.Models.Products", b =>

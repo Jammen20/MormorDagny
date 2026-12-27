@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:viewmodels="using:Client.ViewModels"
     xmlns:models="using:Client.Models"
+    xmlns:dtos="using:Client.DTOs"
     x:Class="Client.Views.IngredientsView"
     x:DataType="viewmodels:IngredientsViewModel">
 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -24,28 +25,37 @@
         <TextBox PlaceholderText="Tillgängligt lager (kg) (ex. 100,50 eller 100.50)"
                  Text="{Binding StockQuantityKg}" />
 
-        <ComboBox ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplier}">
+        <ComboBox ItemsSource="{Binding Suppliers}"
+                  SelectedItem="{Binding SelectedSupplier}">
 
-                    <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="models:Supplier">
-                    <TextBlock Text="{Binding Name}" />
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="dtos:SupplierDto">
+                        <TextBlock Text="{Binding Name}" />
                     </DataTemplate>
-                    </ComboBox.ItemTemplate>
+                </ComboBox.ItemTemplate>
 
-        </ComboBox>
+</ComboBox>
 
-        <Button
-    Content="Lägg till råvara"
-    Command="{Binding AddIngredientCommand}" />
+        <TextBlock Text="För att redigera: välj en råvara i listan, ändra pris eller leverantör och klicka på Uppdatera."
+                    TextWrapping="Wrap"
+                    FontSize="12" />
 
-        <ListBox ItemsSource="{Binding Ingredients}">
+        <Button Content="Lägg till råvara"
+                Command="{Binding AddIngredientCommand}" />
+
+        <Button Content="Uppdatera vald råvara"
+                Command="{Binding UpdateIngredientCommand}" />
+
+        <ListBox ItemsSource="{Binding Ingredients}"
+                 SelectedItem="{Binding SelectedIngredient}">
             <ListBox.ItemTemplate>
 
-                <DataTemplate x:DataType="models:Ingredients">
+                <DataTemplate x:DataType="dtos:IngredientDto">
 
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" />
-                        <TextBlock Text="{Binding ArticleNumber}" />
+                        <TextBlock Text="{Binding SupplierName}" />
+                        <TextBlock Text="{Binding PricePerKg}" />
                     </StackPanel>
 
                 </DataTemplate>

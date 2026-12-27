@@ -1,40 +1,62 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
-using Client.Data;
+using Client.DTOs;
 using Client.Models;
-using Microsoft.EntityFrameworkCore;
+using Client.Repositories;
 
 namespace Client.Services;
 
 public class SupplierServices
 {
-    private readonly BakeryDbContext _context;
+    private readonly ISupplierRepository _repository;
 
-    public SupplierServices(BakeryDbContext context)
+    public SupplierServices(ISupplierRepository repository)
     {
-        _context = context;
+        _repository = repository;
     }
 
-    public async Task<List<Supplier>> GetAll()
+    public async Task<List<SupplierDto>> GetAll()
     {
-        return await _context.Suppliers.ToListAsync();
+        var suppliers = await _repository.GetAllAsync();
+
+        return suppliers.Select(s => new SupplierDto
+        {
+            Id = s.Id,
+            Name = s.Name,
+            Street = s.Address.Street,
+            PostalCode = s.Address.PostalCode,
+            City = s.Address.City,
+            ContactPerson = s.ContactPerson,
+            PhoneNumber = s.PhoneNumber,
+            Email = s.Email
+        }).ToList();
     }
 
-    public async Task Add(Supplier supplier)
+    public async Task Add(SupplierDto dto)
     {
-        _context.Suppliers.Add(supplier);
-        await _context.SaveChangesAsync();
+        var supplier = new Supplier
+        {
+            Id = Guid.NewGuid(),
+            Name = dto.Name,
+            Address = new Address
+            {
+                Id = Guid.NewGuid(),
+                Street = dto.Street,
+                PostalCode = dto.PostalCode,
+                City = dto.City
+            },
+            ContactPerson = dto.ContactPerson,
+            PhoneNumber = dto.PhoneNumber,
+            Email = dto.Email
+        };
+
+        await _repository.AddAsync(supplier);
     }
 
     public async Task Delete(Guid id)
     {
-        var supplier = await _context.Suppliers.FindAsync(id);
-
-        if (supplier != null)
-        {
-            _context.Suppliers.Remove(supplier);
-            await _context.SaveChangesAsync();
-        }
+        await _repository.DeleteAsync(id);
     }
 }

@@ -14,7 +14,6 @@ public class BakeryDbContext : DbContext
 
         optionsBuilder.UseNpgsql(
             config.GetConnectionString("DefaultConnection"));
-
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -25,9 +24,21 @@ public class BakeryDbContext : DbContext
                 x.ProductId,
                 x.IngredientId
             });
+
+        modelBuilder.Entity<Supplier>()
+            .HasOne(s => s.Address)
+            .WithMany()
+            .HasForeignKey(s => s.AddressId);
+
+        modelBuilder.Entity<Ingredients>()
+            .HasOne(i => i.Supplier)
+            .WithMany(s => s.Ingredients)
+            .HasForeignKey(i => i.SupplierId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 
     public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<Address> Addresses => Set<Address>();
     public DbSet<Ingredients> Ingredients => Set<Ingredients>();
     public DbSet<Products> Products => Set<Products>();
     public DbSet<RecipeIngredients> RecipeIngredients => Set<RecipeIngredients>();

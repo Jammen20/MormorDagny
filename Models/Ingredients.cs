@@ -9,6 +9,7 @@ public class Ingredients
     public string Name { get; set; } = "";
     public decimal PricePerKg { get; set; }
     public double StockQuantityKg { get; set; }
-    public Guid SupplierId { get; set; }
-    public Supplier Supplier { get; set; } = null!;
+
+    public Guid? SupplierId { get; set; }
+    public Supplier? Supplier { get; set; }
 }
